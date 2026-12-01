@@ -36,6 +36,15 @@ FR-016), y el login reconoce también las cuentas registradas durante la sesión
 - Q: ¿La cuenta recién creada puede iniciar sesión en el login durante la misma sesión del
   navegador? → A: Sí, mientras no se recargue la página (el login reconoce las cuentas registradas
   en la sesión además de las de demostración; esto modifica el comportamiento de la feature 001).
+- Q: Cuando el correo ya está registrado, ¿el mensaje debe decirlo de forma explícita o ser
+  neutro, sin confirmar que el correo existe? → A: Neutro: "No fue posible crear la cuenta con ese
+  correo. Intenta con otro o inicia sesión." (no confirma que el correo exista).
+- Q: Si el usuario recarga la página estando en Registro (o en la confirmación), ¿debe quedarse en
+  Registro o volver al inicio de sesión? → A: Vuelve al inicio de sesión (la app siempre arranca en
+  el login; Registro solo se alcanza desde ahí).
+- Q: Si la configuración de cuentas de demostración falta o es inválida, ¿Registro debe seguir
+  funcionando o mostrar que el servicio no está disponible? → A: Mostrar "Servicio de registro no
+  disponible. Intenta más tarde." y no permitir crear cuentas, igual que el login (no cambia 001).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -138,8 +147,9 @@ verifica el mensaje, la conservación de datos y el foco.
 
 1. **Given** un correo que coincide con una cuenta ya existente (cuenta de demostración o cuenta
    registrada antes en la misma sesión del navegador), **When** el usuario envía el formulario con
-   datos válidos, **Then** no se crea la cuenta y se muestra un mensaje de error que no revela
-   detalles internos del sistema.
+   datos válidos, **Then** no se crea la cuenta y se muestra el mensaje de error neutro "No fue
+   posible crear la cuenta con ese correo. Intenta con otro o inicia sesión.", que no confirma que
+   el correo exista ni revela detalles internos del sistema.
 2. **Given** el mismo correo escrito con mayúsculas o espacios periféricos, **When** el usuario
    envía el formulario, **Then** también se detecta como ya registrado.
 3. **Given** el mensaje de correo ya registrado, **When** se muestra el error, **Then** el nombre
@@ -170,6 +180,8 @@ desde Registro se activa "Inicia sesión" y se verifica que aparece el login.
    **Then** el formulario de Registro aparece vacío (no se conservan datos entre pantallas).
 4. **Given** cualquiera de las dos pantallas, **When** el usuario opera el enlace de navegación
    solo con teclado, **Then** puede alcanzarlo y activarlo.
+5. **Given** el usuario está en la pantalla de Registro (o en su confirmación), **When** recarga la
+   página, **Then** se muestra la pantalla de inicio de sesión con los campos vacíos.
 
 ---
 
@@ -234,12 +246,13 @@ que los datos escritos se conservan.
 - El nombre contiene marcado o caracteres de control (por ejemplo, `<b>x</b>`): se rechaza por
   caracteres no permitidos; nunca se interpreta como contenido.
 - La contraseña se edita después de escribir la confirmación: la confirmación se reevalúa.
-- El usuario recarga la página en Registro o en la confirmación: no se conserva ningún dato ni
-  cuenta creada (no hay persistencia).
+- El usuario recarga la página en Registro o en la confirmación: vuelve al inicio de sesión y no se
+  conserva ningún dato ni cuenta creada (no hay persistencia).
 - Se intenta registrar el mismo correo dos veces en la misma sesión del navegador: el segundo
   intento se trata como correo ya registrado.
-- Falla inesperada del registro simulado: se muestra un mensaje comprensible sin detalles técnicos
-  y el formulario conserva el nombre y el correo.
+- Falla inesperada del registro simulado, o configuración de cuentas de demostración ausente o
+  inválida: se muestra "Servicio de registro no disponible. Intenta más tarde." sin detalles
+  técnicos, no se crea la cuenta y el formulario conserva el nombre y el correo.
 - Ventana estrecha (dispositivo móvil): el formulario permanece completamente utilizable sin
   desplazamiento horizontal.
 
@@ -277,8 +290,9 @@ que los datos escritos se conservan.
   al cambiar de vista, el foco DEBE moverse al mensaje de confirmación.
 - **FR-012**: El sistema DEBE detectar que el correo ya pertenece a una cuenta existente (cuenta
   de demostración o cuenta registrada antes en la misma sesión del navegador), comparando el correo
-  normalizado, y en ese caso NO DEBE crear la cuenta y DEBE mostrar un mensaje que no revele
-  detalles internos.
+  normalizado, y en ese caso NO DEBE crear la cuenta y DEBE mostrar, con rol de alerta, el único
+  mensaje neutro "No fue posible crear la cuenta con ese correo. Intenta con otro o inicia
+  sesión.", sin confirmar que el correo exista ni revelar detalles internos.
 - **FR-013**: Tras un correo ya registrado, el sistema DEBE conservar nombre y correo, vaciar ambas
   contraseñas y mover el foco al campo de correo; el mensaje DEBE desaparecer cuando el usuario
   modifique cualquier campo.
@@ -291,7 +305,9 @@ que los datos escritos se conservan.
   almacenamiento del navegador ni sobrevive a recargar la página.
 - **FR-016**: El enlace "Regístrate" del login DEBE navegar a la pantalla de Registro (en lugar de
   mostrar el aviso de función no disponible) y el enlace "Inicia sesión" de Registro DEBE volver al
-  login con los campos vacíos; al cambiar de pantalla no se conservan datos escritos.
+  login con los campos vacíos; al cambiar de pantalla no se conservan datos escritos. Al recargar
+  la página, la aplicación DEBE arrancar siempre en el login, también si el usuario estaba en
+  Registro o en la confirmación; Registro solo es alcanzable desde el login.
 - **FR-017**: Los elementos "Google", "Apple" y el enlace "términos y condiciones" DEBEN mostrarse
   según el diseño y, al activarse, informar "Función no disponible en esta demostración" sin
   perder los datos ingresados ni cambiar el estado de la casilla.
@@ -311,7 +327,10 @@ que los datos escritos se conservan.
   horizontal; por debajo de 960 px el panel de marca se simplifica manteniendo el logo visible,
   igual que en el login.
 - **FR-023**: Los errores inesperados DEBEN mostrarse con un mensaje comprensible para el usuario,
-  sin revelar detalles técnicos.
+  sin revelar detalles técnicos. Cuando el servicio de registro no esté disponible (en particular,
+  si la configuración de cuentas de demostración falta o es inválida, igual que en el login), el
+  sistema DEBE mostrar, con rol de alerta, "Servicio de registro no disponible. Intenta más
+  tarde.", NO DEBE crear la cuenta y DEBE conservar el nombre y el correo escritos.
 - **FR-024**: El panel de marca DEBE mostrar el titular "Comienza tu camino financiero." y el texto
   de apoyo del diseño de Registro, reutilizando el logo y la tarjeta ilustrativa del login.
 
@@ -360,15 +379,16 @@ que los datos escritos se conservan.
   deben actualizarse en la planificación, porque el comportamiento cambia (FR-016).
 - Un correo se considera duplicado si coincide con una cuenta de demostración (feature 001) o con
   una cuenta registrada antes en la misma sesión del navegador.
-- El mensaje de correo ya registrado es genérico y no detalla el funcionamiento interno (propuesta:
-  "No fue posible crear la cuenta con ese correo. Intenta con otro o inicia sesión."). Se asume
-  que, por tratarse de una demostración sin datos reales, el riesgo de enumeración de correos es
-  aceptable; esta compensación se documenta y se revisa en el plan (Constitución 5.4/5.5).
+- El mensaje de correo ya registrado es neutro (decidido en la clarificación del 2026-12-01). Aun
+  así, el hecho de que la creación falle permite deducir que el correo existe; se asume que, por
+  tratarse de una demostración sin datos reales, ese riesgo residual de enumeración de correos es
+  aceptable y se documenta en el plan (Constitución 5.4/5.5).
 - Los textos nuevos no incluidos en Figma son propuestas y pueden ajustarse en la planificación:
   "Ingresa tu nombre completo", "El nombre debe tener al menos 2 caracteres", "El nombre no puede
   superar 80 caracteres", "El nombre solo puede incluir letras, espacios, apóstrofes, guiones y
   puntos", "Confirma tu contraseña", "Las contraseñas no coinciden", "Debes aceptar los términos y
-  condiciones", "¡Cuenta creada, {nombre}!" con un texto de apoyo y el botón "Ir a iniciar sesión".
+  condiciones", "Servicio de registro no disponible. Intenta más tarde.", "¡Cuenta creada,
+  {nombre}!" con un texto de apoyo y el botón "Ir a iniciar sesión".
 - Los mensajes de correo y contraseña reutilizan los del login (feature 001).
 - Los estados de error, foco, hover, carga y deshabilitado no están en Figma: se reutilizan los del
   login. El estado marcado de la casilla también.
@@ -380,8 +400,8 @@ que los datos escritos se conservan.
   apoyo. El divisor "o regístrate con" es simétrico aunque en Figma no lo es.
 - La política de contraseña (8 a 128 caracteres) aplica solo a la validación de formato; no hay
   reglas de complejidad ni medidor de fortaleza.
-- Cómo se llega a Registro (mecanismo de navegación, dirección propia o no) se decide en la
-  planificación; esta especificación solo exige el comportamiento descrito en FR-016.
+- Registro no requiere dirección propia: la aplicación siempre arranca en el login y Registro se
+  alcanza desde él (FR-016). El mecanismo de navegación concreto se decide en la planificación.
 - El idioma de la interfaz es español.
 - Quedan fuera de alcance: backend real, persistencia, verificación de correo, medidor de fortaleza
   de contraseña, registro con Google/Apple, recuperar contraseña, bloqueo por intentos y un diseño
